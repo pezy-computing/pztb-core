@@ -10,7 +10,8 @@ interface automatic tb_pzcrebus_master_bfm_task
   parameter type              MCMD                    = logic,
   parameter type              MDATA                   = logic,
   parameter type              SRESP                   = logic,
-  parameter int               API_DATA_WIDTH          = 256,
+  parameter bit               CSRBUS                  = is_csr_profile(BUS_CONFIG),
+  parameter int               API_DATA_WIDTH          = (CSRBUS) ? 32 : 256,
   parameter bit               USE_NON_POSTED_ID_LOCK  = 1
 )(
   input   var bit                           i_clk,
@@ -27,16 +28,18 @@ interface automatic tb_pzcrebus_master_bfm_task
   input   var                               i_sresp_valid,
   input   var SRESP                         i_sresp
 );
-  localparam  bit CSRBUS  = is_csr_profile(BUS_CONFIG);
+  localparam  pzcorebus_mcmd_info   MCMD_INFO   = BUS_CONFIG.mcmd_info;
+  localparam  pzcorebus_mdata_info  MDATA_INFO  = BUS_CONFIG.mdata_info;
+  localparam  pzcorebus_sresp_info  SRESP_INFO  = BUS_CONFIG.sresp_info;
 
-  typedef pzcorebus_mcmd                                    pzcorebus_command_type;
-  typedef bit [BUS_CONFIG.id_width-1:0]                     pzcorebus_id;
-  typedef bit [BUS_CONFIG.address_width-1:0]                pzcorebus_address;
-  typedef bit [get_length_width(BUS_CONFIG, 1)-1:0]         pzcorebus_length;
-  typedef bit [get_unpacked_length_width(BUS_CONFIG)-1:0]   pzcorebus_unpacked_length;
-  typedef bit [get_request_param_width(BUS_CONFIG, 1)-1:0]  pzcorebus_request_param;
-  typedef bit [BUS_CONFIG.data_width-1:0]                   pzcorebus_data;
-  typedef bit [get_byte_enable_width(BUS_CONFIG, 1)-1:0]    pzcorebus_byte_enable;
+  typedef pzcorebus_mcmd                                                  pzcorebus_command_type;
+  typedef bit [BUS_CONFIG.id_width-1:0]                                   pzcorebus_id;
+  typedef bit [BUS_CONFIG.address_width-1:0]                              pzcorebus_address;
+  typedef bit [get_signal_width(MCMD_INFO.mlength.width, 1)-1:0]          pzcorebus_length;
+  typedef bit [get_signal_width(MCMD_INFO.mlength_unpacked_width, 1)-1:0] pzcorebus_unpacked_length;
+  typedef bit [get_signal_width(MCMD_INFO.mparam.width, 1)-1:0]           pzcorebus_request_param;
+  typedef bit [BUS_CONFIG.data_width-1:0]                                 pzcorebus_data;
+  typedef bit [get_signal_width(BUS_CONFIG.byte_enable_width, 1)-1:0]     pzcorebus_byte_enable;
 
   bit   scmd_accept;
   bit   mcmd_valid;
@@ -175,7 +178,7 @@ interface automatic tb_pzcrebus_master_bfm_task
       end
     end
     else begin
-      $warning("receive unexpected response: id %h (%m)", response.id);
+      $warning("receive unexpected response: id %h (%m)", sresp.sid);
     end
   endfunction
 
@@ -205,12 +208,13 @@ interface automatic tb_pzcrebus_master_bfm_task
       wait_for_clock(1, 1);
     end while (!cb.scmd_accept);
 
-    cb.command_valid  <= '0;
+    cb.mcmd_valid <= '0;
   endtask
 
   localparam  int BYTE_WIDTH        = BUS_CONFIG.data_width / 8;
   localparam  int UNIT_BYTE_WIDTH   = BUS_CONFIG.unit_data_width / 8;
   localparam  int API_BYTE_WIDTH    = API_DATA_WIDTH / 8;
+  localparam  int API_BYTEEN_WIDTH  = (BUS_CONFIG.use_byte_enable) ? API_BYTE_WIDTH : 1;
   localparam  int API_DATA_UNITS    = API_BYTE_WIDTH / UNIT_BYTE_WIDTH;
   localparam  int DATA_RATIO        = BYTE_WIDTH     / API_BYTE_WIDTH;
 
@@ -232,7 +236,7 @@ interface automatic tb_pzcrebus_master_bfm_task
       return burst_length;  //  message code
     end
 
-    if (is_memory_profile(BUS_CONFIG)) begin
+    if (is_mem_profile(BUS_CONFIG)) begin
       int offset;
       offset  = (address % API_BYTE_WIDTH) / UNIT_BYTE_WIDTH;
       return burst_length * API_DATA_UNITS - offset;
@@ -255,9 +259,9 @@ interface automatic tb_pzcrebus_master_bfm_task
 
     cb.mdata_valid  <= '1;
     foreach (data[i]) begin
-      mdata.mdata[API_DATA_WIDTH*index+:API_DATA_WIDTH]         = data[i];
-      mdata.mdata_byteen[API_BYTE_WIDTH*index+:API_BYTE_WIDTH]  = byte_enable[i];
-      mdata.mdata_last                                          = i == (data.size() - 1);
+      mdata.mdata[API_DATA_WIDTH*index+:API_DATA_WIDTH]             = data[i];
+      mdata.mdata_byteen[API_BYTEEN_WIDTH*index+:API_BYTEEN_WIDTH]  = byte_enable[i];
+      mdata.mdata_last                                              = i == (data.size() - 1);
 
       index += 1;
       if ((index == DATA_RATIO) || mdata.mdata_last) begin

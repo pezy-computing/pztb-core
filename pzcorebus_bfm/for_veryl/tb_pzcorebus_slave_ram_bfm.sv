@@ -48,8 +48,6 @@ interface automatic tb_pzcorebus_slave_ram_bfm
   localparam  int FILE_WORD_WIDTH = 32;
   localparam  int FILE_DATA_WORDS = BUS_CONFIG.data_width / FILE_WORD_WIDTH;
 
-  pzcorebus_utils #(BUS_CONFIG) u_utils();
-
   int max_non_posted_requests;
   int start_delay;
   bit random_response;
@@ -146,7 +144,7 @@ interface automatic tb_pzcorebus_slave_ram_bfm
   endfunction
 
   function bit is_np_access(MCMD mcmd);
-    return mmcd.mcmd[NON_POSTED_BIT];
+    return mcmd.mcmd[NON_POSTED_BIT];
   endfunction
 
   function bit is_last_response(SRESP sresp);
@@ -186,9 +184,6 @@ interface automatic tb_pzcorebus_slave_ram_bfm
         wait_for_clock(1);
         scmd_accept <= '0;
       end
-      drive_request_accept(
-        1, scmd_accept_default, scmd_accept_max_delay
-      );
     end
   end
 
@@ -256,7 +251,7 @@ interface automatic tb_pzcorebus_slave_ram_bfm
 
       if (!write_busy) begin
         write_busy    = 1;
-        write_pointer = write_requests[0].maddr[POINTER_LSB+:POINTER_WIDTH];
+        write_pointer = write_request_queue[0].maddr[POINTER_LSB+:POINTER_WIDTH];
       end
 
       if (IS_MEM) begin
@@ -402,7 +397,7 @@ interface automatic tb_pzcorebus_slave_ram_bfm
     endfunction
 
     local function int calc_response_size(
-      int response_size,
+      int remaining_size,
       int current_offset
     );
       localparam  int SELECT_WIDTH  = (BUS_CONFIG.data_size > 1) ? $clog2(BUS_CONFIG.data_size) : 1;

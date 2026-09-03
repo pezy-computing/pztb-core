@@ -89,6 +89,19 @@ module tb_pzcorebus_master_bfm
 `endif
     end
     else begin : g
+      MCMD  mcmd;
+      MDATA mdata;
+      SRESP sresp;
+
+      always_comb begin
+        master_if[i].put_mcmd(mcmd);
+        master_if[i].put_mdata(mdata);
+      end
+
+      always_comb begin
+        sresp = master_if[i].get_sresp();
+      end
+
       tb_pzcrebus_master_bfm_task #(
         .BUS_CONFIG             (BUS_CONFIG             ),
         .MCMD                   (MCMD                   ),

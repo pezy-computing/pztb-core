@@ -81,7 +81,7 @@ interface automatic tb_pzcrebus_master_bfm_task
   task wait_for_clock(int cycles, bit use_cb);
     if (use_cb) begin
       repeat (cycles) begin
-        @(cb);
+        @(at_posedge);
       end
     end
     else begin

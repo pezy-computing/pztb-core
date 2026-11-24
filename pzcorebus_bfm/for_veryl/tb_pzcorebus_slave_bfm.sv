@@ -5,7 +5,8 @@
 //========================================
 module tb_pzcorebus_slave_bfm
   import  `PZCOREBUS_COMMON_PKG::*,
-          pztb_pkg::*;
+          pztb_pkg::*,
+          tb_pzcorebus_proxy_pkg::*;
 #(
   parameter pzcorebus_config  BUS_CONFIG              = '0,
   parameter int               SLAVES                  = 1,
@@ -18,6 +19,7 @@ module tb_pzcorebus_slave_bfm
   parameter int               ADDRESS_WIDTH           = BUS_CONFIG.address_width,
   parameter pztb_mem_init     DEFAULT_VALUE           = PZTB_MEM_INIT_X,
   parameter bit               USE_VIP                 = 1,
+  parameter bit               USE_PROXY               = 0,
   parameter bit               WAIT_FOR_MDATA_LAST     = 0,
   parameter bit               SVA_CHECKER             = 1
 )(
@@ -36,6 +38,20 @@ module tb_pzcorebus_slave_bfm
     return vip_vif[index];
   endfunction
 `endif
+
+//--------------------------------------------------------------
+//  Proxy
+//--------------------------------------------------------------
+  localparam  bit IS_CSR  = is_csr_profile(BUS_CONFIG);
+
+  //  The key of the proxy is the hierarchical path of this BFM instance.
+  function automatic string get_bfm_path();
+    string  path;
+    string  suffix;
+    path    = $sformatf("%m");  //  <bfm path>.get_bfm_path
+    suffix  = ".get_bfm_path";
+    return path.substr(0, path.len() - suffix.len() - 1);
+  endfunction
 
   for (genvar i = 0;i < SLAVES;++i) begin : g
     logic scmd_accept;
@@ -193,6 +209,32 @@ module tb_pzcorebus_slave_bfm
         u_bfm.set_max_non_posted_requests(MAX_NON_POSTED_REQUESTS);
         u_bfm.set_start_delay(RESPONSE_START_DELAY);
         u_bfm.set_default_value(DEFAULT_VALUE);
+      end
+
+      if (USE_PROXY) begin : g_proxy
+        typedef virtual tb_pzcorebus_slave_ram_bfm #(
+          .BUS_CONFIG     (BUS_CONFIG     ),
+          .MCMD           (MCMD           ),
+          .MDATA          (MDATA          ),
+          .SRESP          (SRESP          ),
+          .ADDRESS_WIDTH  (ADDRESS_WIDTH  ),
+          .RAM_SIZE       (RAM_SIZE       )
+        ) tb_bfm_vif;
+
+        if (IS_CSR) begin : g_csr
+          initial begin
+            tb_pzcorebus_csr_slave_proxy_impl #(tb_bfm_vif, BUS_CONFIG.data_width)  proxy;
+            proxy = new(u_bfm);
+            register_csr_slave_proxy(get_bfm_path(), i, proxy);
+          end
+        end
+        else begin : g_mem
+          initial begin
+            tb_pzcorebus_mem_slave_proxy_impl #(tb_bfm_vif, BUS_CONFIG.data_width)  proxy;
+            proxy = new(u_bfm);
+            register_mem_slave_proxy(get_bfm_path(), i, proxy);
+          end
+        end
       end
     end
   end

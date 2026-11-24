@@ -4,7 +4,8 @@
 //
 //========================================
 module tb_pzcorebus_master_bfm
-  import  `PZCOREBUS_COMMON_PKG::*;
+  import  `PZCOREBUS_COMMON_PKG::*,
+          tb_pzcorebus_proxy_pkg::*;
 #(
   parameter pzcorebus_config  BUS_CONFIG              = '0,
   parameter int               MASTERS                 = 1,
@@ -14,6 +15,7 @@ module tb_pzcorebus_master_bfm
   parameter int               LOCAL_ID_WIDTH          = BUS_CONFIG.id_width,
   parameter int               PORT_ID_WIDTH           = BUS_CONFIG.id_width - LOCAL_ID_WIDTH,
   parameter bit               USE_VIP                 = 1,
+  parameter bit               USE_PROXY               = 0,
   parameter bit               USE_NON_POSTED_ID_LOCK  = 1,
   parameter int               ACTUAL_PORT_ID_WIDTH    = (PORT_ID_WIDTH > 0) ? PORT_ID_WIDTH : 1,
   parameter bit               SVA_CHECKER             = 1
@@ -34,6 +36,21 @@ module tb_pzcorebus_master_bfm
     return vip_vif[index];
   endfunction
 `endif
+
+//--------------------------------------------------------------
+//  Proxy
+//--------------------------------------------------------------
+  localparam  bit CSRBUS          = is_csr_profile(BUS_CONFIG);
+  localparam  int API_DATA_WIDTH  = (CSRBUS) ? CSR_DATA_WIDTH : MEM_DATA_WIDTH;
+
+  //  The key of the proxy is the hierarchical path of this BFM instance.
+  function automatic string get_bfm_path();
+    string  path;
+    string  suffix;
+    path    = $sformatf("%m");  //  <bfm path>.get_bfm_path
+    suffix  = ".get_bfm_path";
+    return path.substr(0, path.len() - suffix.len() - 1);
+  endfunction
 
   for (genvar i = 0;i < MASTERS;++i) begin : g
     bit [BUS_CONFIG.id_width-1:0] id_base;
@@ -107,6 +124,8 @@ module tb_pzcorebus_master_bfm
         .MCMD                   (MCMD                   ),
         .MDATA                  (MDATA                  ),
         .SRESP                  (SRESP                  ),
+        .CSRBUS                 (CSRBUS                 ),
+        .API_DATA_WIDTH         (API_DATA_WIDTH         ),
         .USE_NON_POSTED_ID_LOCK (USE_NON_POSTED_ID_LOCK )
       ) u_bfm (
         .i_clk          (i_clk                      ),
@@ -123,6 +142,33 @@ module tb_pzcorebus_master_bfm
         .i_sresp_valid  (master_if[i].sresp_valid   ),
         .i_sresp        (sresp                      )
       );
+
+      if (USE_PROXY) begin : g_proxy
+        typedef virtual tb_pzcrebus_master_bfm_task #(
+          .BUS_CONFIG             (BUS_CONFIG             ),
+          .MCMD                   (MCMD                   ),
+          .MDATA                  (MDATA                  ),
+          .SRESP                  (SRESP                  ),
+          .CSRBUS                 (CSRBUS                 ),
+          .API_DATA_WIDTH         (API_DATA_WIDTH         ),
+          .USE_NON_POSTED_ID_LOCK (USE_NON_POSTED_ID_LOCK )
+        ) tb_bfm_vif;
+
+        if (CSRBUS) begin : g_csr
+          initial begin
+            tb_pzcorebus_csr_master_proxy_impl #(tb_bfm_vif)  proxy;
+            proxy = new(u_bfm);
+            register_csr_master_proxy(get_bfm_path(), i, proxy);
+          end
+        end
+        else begin : g_mem
+          initial begin
+            tb_pzcorebus_mem_master_proxy_impl #(tb_bfm_vif)  proxy;
+            proxy = new(u_bfm);
+            register_mem_master_proxy(get_bfm_path(), i, proxy);
+          end
+        end
+      end
     end
   end
 

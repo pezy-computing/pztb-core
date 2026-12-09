@@ -1,0 +1,13 @@
+# Local settings: the paths to Verald and verald-vip checkouts.
+/.cargo/config.toml
+target/
+dependencies/
+.build/
+# What Veryl writes: the SystemVerilog and the file lists.
+*.sv
+*.sv.map
+*.f
+# Locks are not kept: with the local patch they would record a path.
+Cargo.lock
+# Waveforms (`veryl test --wave`).
+*.vcd

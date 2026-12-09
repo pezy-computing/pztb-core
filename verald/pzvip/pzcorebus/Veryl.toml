@@ -1,0 +1,31 @@
+[project]
+name = "pzcorebus"
+version = "0.1.0"
+license = "Apache-2.0"
+
+# The widths of the interface's signals. A project taking the VIP in sets
+# them through `properties` in its `[dependencies]`; the defaults are the
+# largest the VIP supports.
+[properties]
+ID_WIDTH             = 32   # 1 to 32
+ADDRESS_WIDTH        = 64   # 1 to 64
+MAX_LENGTH           = 1024 # a power of two, 1 to 1024
+ATOMIC_COMMAND_WIDTH = 8    # 1 to 32
+MESSAGE_CODE_WIDTH   = 1    # 1 to 32
+REQUEST_INFO_WIDTH   = 32   # 1 to 32
+RESPONSE_INFO_WIDTH  = 32   # 1 to 32
+MIN_DATA_WIDTH       = 32   # a power of two, 8 to MAX_DATA_WIDTH
+MAX_DATA_WIDTH       = 512  # a multiple of MIN_DATA_WIDTH, at most 512
+
+# The VIP's sources: `src` alone, so that nothing else under the project
+# (the example testbenches' own projects under `examples`) is taken in.
+[build]
+sources = ["src"]
+
+# The Rust crate (this directory's Cargo package): Veryl writes the
+# description of the `#[export]` items into it.
+[format]
+indent_width = 2
+
+[[exports]]
+path = "."

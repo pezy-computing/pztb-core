@@ -1,0 +1,26 @@
+[package]
+name = "pzcorebus_example_tb"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+verald = { git = "https://github.com/taichi-ishitani/verald" }
+pzvip-pzcorebus = { path = "../.." }
+# The delays and `resize`, as the VIP takes them.
+verald-vip-common = { git = "https://github.com/taichi-ishitani/verald-vip" }
+# The component derives refer to `::veryl_component`; the same version as
+# Verald's, the nightly's commit.
+veryl-component = { git = "https://github.com/veryl-lang/veryl", rev = "6e3ab8a" }
+
+# Standalone package.
+[workspace]
+
+# As the VIP's: verald-vip's `common`, which the VIP takes, patched to the
+# nightly's `veryl-component`.
+[patch."https://github.com/taichi-ishitani/veryl"]
+veryl-component = { git = "https://github.com/veryl-lang/veryl", rev = "6e3ab8a" }

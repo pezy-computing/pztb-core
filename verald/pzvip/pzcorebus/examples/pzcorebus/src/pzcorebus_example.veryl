@@ -1,0 +1,192 @@
+//========================================
+//
+// Copyright (c) 2026 PEZY Computing, K.K.
+//
+//========================================
+
+/// The buses the example's tests run on; a design's would be copied from its
+/// pzbcm `pzcorebus_config`.
+package pzcorebus_example_pkg {
+  const MEMORY_H_PARAMS     : pzcorebus::pzcorebus_pkg::bus_params = pzcorebus::pzcorebus_pkg::bus_params'{
+    profile             : pzcorebus::pzcorebus_pkg::bus_profile::MEMORY_H,
+    id_width            : 4                                              ,
+    address_width       : 32                                             ,
+    data_width          : 128                                            ,
+    unit_data_width     : 32                                             ,
+    max_data_width      : 256                                            ,
+    use_byte_enable     : 1                                              ,
+    max_length          : 32                                             ,
+    atomic_command_width: 8                                              ,
+    message_code_width  : 1                                              ,
+    request_info_width  : 0                                              ,
+    response_info_width : 0                                              ,
+    response_boundary   : 64                                             ,
+  };
+
+  /// MEMORY_H's, with 128-bit data and no response boundary.
+  const MEMORY_L_PARAMS     : pzcorebus::pzcorebus_pkg::bus_params = pzcorebus::pzcorebus_pkg::bus_params'{
+    profile             : pzcorebus::pzcorebus_pkg::bus_profile::MEMORY_L,
+    id_width            : 4                                              ,
+    address_width       : 32                                             ,
+    data_width          : 128                                            ,
+    unit_data_width     : 32                                             ,
+    max_data_width      : 128                                            ,
+    use_byte_enable     : 1                                              ,
+    max_length          : 32                                             ,
+    atomic_command_width: 8                                              ,
+    message_code_width  : 1                                              ,
+    request_info_width  : 0                                              ,
+    response_info_width : 0                                              ,
+    response_boundary   : 0                                              ,
+  };
+
+  /// 32-bit data, a length of 1, no atomic command or message code.
+  const CSR_PARAMS          : pzcorebus::pzcorebus_pkg::bus_params = pzcorebus::pzcorebus_pkg::bus_params'{
+    profile             : pzcorebus::pzcorebus_pkg::bus_profile::CSR,
+    id_width            : 4                                         ,
+    address_width       : 32                                        ,
+    data_width          : 32                                        ,
+    unit_data_width     : 32                                        ,
+    max_data_width      : 32                                        ,
+    use_byte_enable     : 1                                         ,
+    max_length          : 1                                         ,
+    atomic_command_width: 0                                         ,
+    message_code_width  : 0                                         ,
+    request_info_width  : 0                                         ,
+    response_info_width : 0                                         ,
+    response_boundary   : 0                                         ,
+  };
+}
+
+/// The example's testbench, with the bus's assertions: runs the test
+/// `test_name` on the bus `params`, a master agent and a slave agent
+/// connected to each other. Each test module instantiates it, so that
+/// `veryl test` runs the tests in parallel.
+#[testbench]
+module pzcorebus_tb (
+  /// The bus's configuration: handed to the testbench, and read by the
+  /// assertions as a signal.
+  params   : input pzcorebus::pzcorebus_pkg::bus_params,
+  test_name: input string                              ,
+) {
+  inst clk: $tb::clock_gen;
+  inst rst: $tb::reset_gen ( clk );
+  inst bus: pzcorebus::pzcorebus_if;
+  inst tb : $comp::pzcorebus_example;
+
+  assign bus.clk = clk;
+  assign bus.rst = rst;
+
+  initial {
+    tb.set("params", params);
+    tb.set_modport("pzcorebus_master", bus.master);
+    tb.set_modport("pzcorebus_slave", bus.slave);
+    tb.set_modport("monitor_if", bus.monitor);
+    // The bus's assertions: the clock and the reset by their own names.
+    tb.set_clock("clk", clk);
+    tb.set_reset("rst", rst);
+    tb.set_input("params", params);
+    tb.bind_to_instance("", "PzCoreBusAssertions");
+    tb.start(test_name);
+    clk.start();
+    rst.assert(clk);
+  }
+}
+
+/// The tests, one module each: `veryl +nightly test` runs them all, and
+/// `veryl +nightly test -t memory_h_test` one.
+#[test(csr_test)]
+module csr_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::CSR_PARAMS,
+    test_name: "Csr"                            ,
+  );
+}
+
+#[test(csr_delay_test)]
+module csr_delay_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::CSR_PARAMS,
+    test_name: "CsrDelay"                       ,
+  );
+}
+
+#[test(memory_l_test)]
+module memory_l_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_L_PARAMS,
+    test_name: "MemoryL"                             ,
+  );
+}
+
+#[test(memory_l_delay_test)]
+module memory_l_delay_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_L_PARAMS,
+    test_name: "MemoryLDelay"                        ,
+  );
+}
+
+#[test(memory_l_data_first_test)]
+module memory_l_data_first_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_L_PARAMS,
+    test_name: "MemoryLDataFirst"                    ,
+  );
+}
+
+#[test(memory_h_test)]
+module memory_h_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_H_PARAMS,
+    test_name: "MemoryH"                             ,
+  );
+}
+
+#[test(memory_h_delay_test)]
+module memory_h_delay_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_H_PARAMS,
+    test_name: "MemoryHDelay"                        ,
+  );
+}
+
+#[test(memory_h_data_first_test)]
+module memory_h_data_first_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_H_PARAMS,
+    test_name: "MemoryHDataFirst"                    ,
+  );
+}
+
+#[test(memory_h_response_interleaving_test)]
+module memory_h_response_interleaving_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::MEMORY_H_PARAMS,
+    test_name: "MemoryHResponseInterleaving"         ,
+  );
+}
+
+#[test(ral_test)]
+module ral_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::CSR_PARAMS,
+    test_name: "RalTest"                        ,
+  );
+}
+
+#[test(ral_hw_reset_test)]
+module ral_hw_reset_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::CSR_PARAMS,
+    test_name: "RalHwResetTest"                 ,
+  );
+}
+
+#[test(ral_bit_bash_test)]
+module ral_bit_bash_test {
+  inst u: pzcorebus_tb (
+    params   : pzcorebus_example_pkg::CSR_PARAMS,
+    test_name: "RalBitBashTest"                 ,
+  );
+}

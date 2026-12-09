@@ -1,0 +1,23 @@
+[package]
+name = "pzvip-pzcorebus"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+verald = { git = "https://github.com/taichi-ishitani/verald" }
+# `import!` and `#[modport]` (the component SDK's) name it in the code they
+# generate; the same version as Verald's, the nightly's commit.
+veryl-component = { git = "https://github.com/veryl-lang/veryl", rev = "6e3ab8a" }
+# The delays, the memory and `resize`, shared by Verald's VIPs.
+verald-vip-common = { git = "https://github.com/taichi-ishitani/verald-vip" }
+
+# verald-vip's `common` takes `veryl-component` at an earlier commit of a
+# fork (`taichi-ishitani/veryl`, `1b7004e`); patched to the nightly's, so
+# that the crate and the code `import!` generates share one `Packed`.
+[patch."https://github.com/taichi-ishitani/veryl"]
+veryl-component = { git = "https://github.com/veryl-lang/veryl", rev = "6e3ab8a" }
+
+# Standalone package.
+[workspace]

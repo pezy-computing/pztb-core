@@ -1,0 +1,2075 @@
+{
+  "version": 1,
+  "packages": {
+    "pzcorebus_pkg": {
+      "consts": [
+        {
+          "name": "ID_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "32"
+            }
+          }
+        },
+        {
+          "name": "ADDRESS_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "64"
+            }
+          }
+        },
+        {
+          "name": "MAX_LENGTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "1024"
+            }
+          }
+        },
+        {
+          "name": "LENGTH_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "10"
+            }
+          }
+        },
+        {
+          "name": "ATOMIC_COMMAND_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "8"
+            }
+          }
+        },
+        {
+          "name": "MESSAGE_CODE_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "1"
+            }
+          }
+        },
+        {
+          "name": "REQUEST_PARAM_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "8"
+            }
+          }
+        },
+        {
+          "name": "REQUEST_INFO_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "32"
+            }
+          }
+        },
+        {
+          "name": "RESPONSE_INFO_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "32"
+            }
+          }
+        },
+        {
+          "name": "MIN_DATA_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "32"
+            }
+          }
+        },
+        {
+          "name": "MAX_DATA_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "512"
+            }
+          }
+        },
+        {
+          "name": "BYTE_ENABLE_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "64"
+            }
+          }
+        },
+        {
+          "name": "UNIT_ENABLE_WIDTH",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          },
+          "value": {
+            "bits": {
+              "width": 32,
+              "signed": false,
+              "value": "16"
+            }
+          }
+        }
+      ],
+      "types": [
+        {
+          "name": "id",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "address",
+          "type": {
+            "bits": {
+              "width": 64,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "length",
+          "type": {
+            "bits": {
+              "width": 10,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "request_param",
+          "type": {
+            "bits": {
+              "width": 8,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "request_info",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "bits": {
+              "width": 512,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "byte_enable",
+          "type": {
+            "bits": {
+              "width": 64,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "unit_enable",
+          "type": {
+            "bits": {
+              "width": 16,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "response_info",
+          "type": {
+            "bits": {
+              "width": 32,
+              "signed": false
+            }
+          }
+        },
+        {
+          "name": "response_last",
+          "type": {
+            "bits": {
+              "width": 2,
+              "signed": false
+            }
+          }
+        }
+      ],
+      "enums": [
+        {
+          "name": "bus_profile",
+          "width": 2,
+          "variants": [
+            {
+              "name": "CSR",
+              "value": "0"
+            },
+            {
+              "name": "MEMORY_L",
+              "value": "1"
+            },
+            {
+              "name": "MEMORY_H",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "name": "command",
+          "width": 4,
+          "variants": [
+            {
+              "name": "NULL",
+              "value": "0"
+            },
+            {
+              "name": "READ",
+              "value": "9"
+            },
+            {
+              "name": "WRITE",
+              "value": "4"
+            },
+            {
+              "name": "WRITE_NP",
+              "value": "12"
+            },
+            {
+              "name": "BROADCAST",
+              "value": "5"
+            },
+            {
+              "name": "ATOMIC",
+              "value": "6"
+            },
+            {
+              "name": "ATOMIC_NP",
+              "value": "14"
+            },
+            {
+              "name": "MESSAGE",
+              "value": "2"
+            },
+            {
+              "name": "MESSAGE_NP",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "name": "response_type",
+          "width": 1,
+          "variants": [
+            {
+              "name": "RESPONSE",
+              "value": "0"
+            },
+            {
+              "name": "RESPONSE_WITH_DATA",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "structs": [
+        {
+          "name": "bus_params",
+          "fields": [
+            {
+              "name": "profile",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "bus_profile"
+                }
+              }
+            },
+            {
+              "name": "id_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "address_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "data_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "unit_data_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "max_data_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "use_byte_enable",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "max_length",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "atomic_command_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "message_code_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "request_info_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "response_info_width",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "response_boundary",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "interfaces": {
+    "pzcorebus_if": {
+      "modports": [
+        {
+          "name": "master_mcmd",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "output",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "slave_mcmd",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "monitor_mcmd",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "master_mdata",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "slave_mdata",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "monitor_mdata",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "master_sresp",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "slave_sresp",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "output",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "monitor_sresp",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "master",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "output",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "slave",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "output",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "output",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "monitor",
+          "members": [
+            {
+              "name": "clk",
+              "direction": "input",
+              "type": "clock"
+            },
+            {
+              "name": "rst",
+              "direction": "input",
+              "type": "reset"
+            },
+            {
+              "name": "scmd_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mcmd",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "command"
+                }
+              }
+            },
+            {
+              "name": "mid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "maddr",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mlength",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 10,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mparam",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 8,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "minfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_byteen",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 64,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mdata_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "mresp_accept",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_valid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp",
+              "direction": "input",
+              "type": {
+                "user": {
+                  "package": "pzcorebus_pkg",
+                  "name": "response_type"
+                }
+              }
+            },
+            {
+              "name": "sid",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "serror",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 1,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sdata",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 512,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sinfo",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 32,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_uniten",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 16,
+                  "signed": false
+                }
+              }
+            },
+            {
+              "name": "sresp_last",
+              "direction": "input",
+              "type": {
+                "bits": {
+                  "width": 2,
+                  "signed": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

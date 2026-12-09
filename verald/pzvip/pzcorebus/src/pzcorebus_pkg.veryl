@@ -1,0 +1,87 @@
+//========================================
+//
+// Copyright (c) 2026 PEZY Computing, K.K.
+//
+//========================================
+
+/// The types of the pzcorebus interface's signals, and the bus's
+/// configuration handed to the testbench. The widths are the project's
+/// properties, the largest the VIP supports by default.
+#[export]
+package pzcorebus_pkg {
+  const ID_WIDTH            : u32 = $prop::ID_WIDTH;
+  const ADDRESS_WIDTH       : u32 = $prop::ADDRESS_WIDTH;
+  const MAX_LENGTH          : u32 = $prop::MAX_LENGTH;
+  const LENGTH_WIDTH        : u32 = if MAX_LENGTH >: 1 ? $clog2(MAX_LENGTH) : 1;
+  const ATOMIC_COMMAND_WIDTH: u32 = $prop::ATOMIC_COMMAND_WIDTH;
+  const MESSAGE_CODE_WIDTH  : u32 = $prop::MESSAGE_CODE_WIDTH;
+  const REQUEST_PARAM_WIDTH : u32 = if ATOMIC_COMMAND_WIDTH >: MESSAGE_CODE_WIDTH ?
+    ATOMIC_COMMAND_WIDTH
+  :
+    MESSAGE_CODE_WIDTH
+  ;
+  const REQUEST_INFO_WIDTH  : u32 = $prop::REQUEST_INFO_WIDTH;
+  const RESPONSE_INFO_WIDTH : u32 = $prop::RESPONSE_INFO_WIDTH;
+  const MIN_DATA_WIDTH      : u32 = $prop::MIN_DATA_WIDTH;
+  const MAX_DATA_WIDTH      : u32 = $prop::MAX_DATA_WIDTH;
+  const BYTE_ENABLE_WIDTH   : u32 = MAX_DATA_WIDTH / 8;
+  const UNIT_ENABLE_WIDTH   : u32 = MAX_DATA_WIDTH / MIN_DATA_WIDTH;
+
+  type id            = logic<ID_WIDTH>           ;
+  type address       = logic<ADDRESS_WIDTH>      ;
+  type length        = logic<LENGTH_WIDTH>       ;
+  type request_param = logic<REQUEST_PARAM_WIDTH>;
+  type request_info  = logic<REQUEST_INFO_WIDTH> ;
+  type data          = logic<MAX_DATA_WIDTH>     ;
+  type byte_enable   = logic<BYTE_ENABLE_WIDTH>  ;
+  type unit_enable   = logic<UNIT_ENABLE_WIDTH>  ;
+  type response_info = logic<RESPONSE_INFO_WIDTH>;
+  type response_last = logic<2>                  ;
+
+  /// The bus's profile.
+  enum bus_profile: logic<2> {
+    CSR = 2'd0,
+    MEMORY_L = 2'd1,
+    MEMORY_H = 2'd2,
+  }
+
+  /// The command (MCMD), encoded as pzbcm's `pzcorebus_mcmd`: bit 3 is
+  /// set for a non-posted request, bit 2 for a request with data.
+  enum command: logic<4> {
+    NULL = 4'b0_000,
+    READ = 4'b1_001,
+    WRITE = 4'b0_100,
+    WRITE_NP = 4'b1_100,
+    BROADCAST = 4'b0_101,
+    ATOMIC = 4'b0_110,
+    ATOMIC_NP = 4'b1_110,
+    MESSAGE = 4'b0_010,
+    MESSAGE_NP = 4'b1_010,
+  }
+
+  /// The response's type (SRESP).
+  enum response_type: logic {
+    RESPONSE = 1'b0,
+    RESPONSE_WITH_DATA = 1'b1,
+  }
+
+  /// The bus's configuration, as pzbcm's `pzcorebus_config` holds it, for
+  /// a test module to hand to the testbench (`tb.set(..)`): the fields
+  /// are named as `pzcorebus_config`'s, so that a test module copies them
+  /// one by one. A width of 0 means that the bus has no such signal.
+  struct bus_params {
+    profile             : bus_profile,
+    id_width            : u32        ,
+    address_width       : u32        ,
+    data_width          : u32        ,
+    unit_data_width     : u32        ,
+    max_data_width      : u32        ,
+    use_byte_enable     : bit        ,
+    max_length          : u32        ,
+    atomic_command_width: u32        ,
+    message_code_width  : u32        ,
+    request_info_width  : u32        ,
+    response_info_width : u32        ,
+    response_boundary   : u32        ,
+  }
+}

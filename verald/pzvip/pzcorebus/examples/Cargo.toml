@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 verald = { git = "https://github.com/taichi-ishitani/verald" }
-pzvip-pzcorebus = { path = "../.." }
+pzvip-pzcorebus = { path = ".." }
 # The delays and `resize`, as the VIP takes them.
 verald-vip-common = { git = "https://github.com/taichi-ishitani/verald-vip" }
 # The component derives refer to `::veryl_component`; the same version as

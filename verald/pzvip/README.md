@@ -15,11 +15,9 @@ the UVM-style verification framework in Rust for
 ## Contents
 
 ```
-pzcorebus/           the pzcorebus VIP: the Veryl project `pzcorebus` and
-                     its Rust crate `pzvip-pzcorebus`
-  examples/pzcorebus/
-                     an example testbench
-docs/                the design notes
++- pzcorebus           the pzcorebus VIP: the Veryl project `pzcorebus` and its Rust crate `pzvip-pzcorebus`
+|  `- examples         an example testbench
+`- docs                the design notes
 ```
 
 ## Using it

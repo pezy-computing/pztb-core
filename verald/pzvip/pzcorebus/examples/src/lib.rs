@@ -399,23 +399,7 @@ fn byte(data: &U512, lane: u32) -> u8 {
 /// The slave's monitor saw the items the master's did, with the same
 /// requests and responses.
 fn compare_monitored(master: &[PzCoreBusItem], slave: &[PzCoreBusItem], run_context: &RunContext) {
-    let key = |i: &PzCoreBusItem| {
-        (
-            i.command,
-            i.id,
-            i.address,
-            i.length,
-            i.burst_length,
-            i.atomic_command,
-            i.message_code,
-            i.request_data.clone(),
-            i.byte_enable.clone(),
-            i.response_type,
-            i.error.clone(),
-            i.response_data.clone(),
-        )
-    };
-    let mut left: Vec<_> = slave.iter().map(key).collect();
+    let mut left: Vec<_> = slave.iter().collect();
     if left.len() != master.len() {
         run_context.error(format!(
             "the slave's monitor saw {} items, the master's {}",
@@ -424,12 +408,11 @@ fn compare_monitored(master: &[PzCoreBusItem], slave: &[PzCoreBusItem], run_cont
         ));
     }
     for item in master {
-        let k = key(item);
-        match left.iter().position(|m| *m == k) {
+        match left.iter().position(|&seen| seen == item) {
             Some(i) => {
                 left.swap_remove(i);
             }
-            None => run_context.error(format!("the slave's monitor did not see {item:?}")),
+            None => run_context.error(format!("the slave's monitor did not see {item:x?}")),
         }
     }
 }

@@ -14,6 +14,7 @@ use pzvip_pzcorebus::{
     PzCoreBusParams, PzCoreBusProfile, PzCoreBusResponseType, burst_length, initial_offset,
     response_burst_length,
 };
+use verald::bnum::cast::As;
 use verald::bnum::types::U512;
 use verald::prelude::randomize_with;
 use verald::random::set_seed;
@@ -291,7 +292,12 @@ fn a_request_follows_the_configuration() {
                 assert!(item.length + offset <= 32, "{profile:?}: {item:?}");
             }
             let beats = item.calc_burst_length(&c);
-            assert_eq!(item.burst_length, beats, "{profile:?}: {item:?}");
+            assert_eq!(
+                item.burst_length,
+                beats,
+                "{profile:?}: {:?}",
+                item.debug_all()
+            );
             if item.is_atomic_request() {
                 assert!(item.atomic_command < 256);
             } else {
@@ -410,4 +416,144 @@ fn a_response_takes_the_weights_and_the_information() {
     // Each beat's the same as the first, by default.
     assert_eq!(item.response_info[0], item.response_info[1]);
     assert!(item.has_error());
+}
+
+#[test]
+fn an_item_is_compared_and_shown_as_the_bus_carries_it() {
+    let item = PzCoreBusItem {
+        command: WriteNp,
+        address: 0x1000,
+        length: 4,
+        request_data: vec![U512::MAX],
+        ..PzCoreBusItem::default()
+    };
+
+    let mut other = item.clone();
+    other.burst_length = 1;
+    other.start_delay = 1;
+    other.data_delay = vec![2];
+    other.response_delay = vec![3];
+    other.command_accept_delay = 4;
+    other.data_accept_delay = vec![5];
+    other.response_accept_delay = vec![6];
+    other.need_response = true;
+    other.drop_response = true;
+    assert_eq!(item, other);
+    assert_eq!(format!("{item:?}"), format!("{other:?}"));
+    assert_ne!(
+        format!("{:?}", item.debug_all()),
+        format!("{:?}", other.debug_all())
+    );
+
+    let changes: [fn(&mut PzCoreBusItem); 13] = [
+        |i| i.command = Write,
+        |i| i.id = 1,
+        |i| i.address = 0x2000,
+        |i| i.length = 3,
+        |i| i.atomic_command = 1,
+        |i| i.message_code = 1,
+        |i| i.request_info = 1,
+        |i| i.request_data = vec![U512::MIN],
+        |i| i.byte_enable = vec![1],
+        |i| i.response_type = PzCoreBusResponseType::ResponseWithData,
+        |i| i.error = vec![true],
+        |i| i.response_data = vec![U512::MAX],
+        |i| i.response_info = vec![1],
+    ];
+    for (index, change) in changes.iter().enumerate() {
+        let mut other = item.clone();
+        change(&mut other);
+        assert_ne!(item, other, "change {index}");
+        assert_ne!(format!("{item:?}"), format!("{other:?}"), "change {index}");
+    }
+
+    let shown = format!("{:x?}", item.debug_all());
+    for field in [
+        "address: 1000",
+        "start_delay",
+        "drop_response",
+        "burst_length",
+    ] {
+        assert!(shown.contains(field), "{field}: {shown}");
+    }
+}
+
+#[test]
+fn the_request_data_is_compared_on_its_bytes_enabled() {
+    let item = |data: [u64; 2], byte_enable: &[u64]| PzCoreBusItem {
+        command: Write,
+        request_data: data.iter().map(|&d| d.as_()).collect(),
+        byte_enable: byte_enable.to_vec(),
+        ..PzCoreBusItem::default()
+    };
+
+    // Each beat by its own byte enable.
+    let enables = [0b01, 0b10];
+    let base = item([0x1122, 0x3344], &enables);
+    assert_eq!(base, item([0xff22, 0x33ff], &enables));
+    assert_ne!(base, item([0x11ff, 0x3344], &enables));
+    assert_ne!(base, item([0x1122, 0xff44], &enables));
+    // The byte enable and the beats are compared themselves.
+    assert_ne!(base, item([0x1122, 0x3344], &[0b01, 0b11]));
+    let mut short = base.clone();
+    short.request_data.pop();
+    assert_ne!(base, short);
+    // The highest byte of the widest data.
+    let top = |data: U512, enable: u64| PzCoreBusItem {
+        request_data: vec![data],
+        byte_enable: vec![enable],
+        ..PzCoreBusItem::default()
+    };
+    let high = U512::MAX << 504;
+    assert_eq!(top(high, !(1 << 63)), top(U512::MIN, !(1 << 63)));
+    assert_ne!(top(high, 1 << 63), top(U512::MIN, 1 << 63));
+    // Every byte without the byte enable.
+    assert_ne!(item([0x1122, 0x3344], &[]), item([0xff22, 0x3344], &[]));
+}
+
+#[test]
+fn the_request_and_the_response_are_compared_and_shown_alone() {
+    let item = PzCoreBusItem {
+        command: Read,
+        id: 1,
+        address: 0x1000,
+        length: 4,
+        error: vec![false],
+        response_data: vec![U512::MAX],
+        ..PzCoreBusItem::default()
+    };
+    let request = |i: &PzCoreBusItem| format!("{:?}", i.debug_request());
+    let response = |i: &PzCoreBusItem| format!("{:?}", i.debug_response());
+
+    // Each change, and whether it is the request's and the response's.
+    type Change = fn(&mut PzCoreBusItem);
+    let changes: [(Change, bool, bool); 13] = [
+        (|i| i.id = 2, true, true),
+        (|i| i.command = WriteNp, true, false),
+        (|i| i.address = 0x2000, true, false),
+        (|i| i.length = 3, true, false),
+        (|i| i.atomic_command = 1, true, false),
+        (|i| i.message_code = 1, true, false),
+        (|i| i.request_info = 1, true, false),
+        (|i| i.request_data = vec![U512::MAX], true, false),
+        (|i| i.byte_enable = vec![1], true, false),
+        (
+            |i| i.response_type = PzCoreBusResponseType::ResponseWithData,
+            false,
+            true,
+        ),
+        (|i| i.error = vec![true], false, true),
+        (|i| i.response_data = Vec::new(), false, true),
+        (|i| i.response_info = vec![1], false, true),
+    ];
+    for (index, (change, in_request, in_response)) in changes.iter().enumerate() {
+        let mut other = item.clone();
+        change(&mut other);
+        assert_eq!(!item.matches_request(&other), *in_request, "{index}");
+        assert_eq!(!item.matches_response(&other), *in_response, "{index}");
+        assert_eq!(request(&item) != request(&other), *in_request, "{index}");
+        assert_eq!(response(&item) != response(&other), *in_response, "{index}");
+    }
+    // The whole has the ID once.
+    assert_eq!(format!("{item:?}").matches(" id: ").count(), 1);
 }

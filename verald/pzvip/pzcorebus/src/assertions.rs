@@ -16,6 +16,7 @@ use verald::prelude::*;
 use verald_vip_common::resize;
 use veryl_component::Packed;
 
+use crate::item::enabled_bytes;
 use crate::{
     CSR_COMMANDS, MEMORY_COMMANDS, PzCoreBusCommand, PzCoreBusConfig, PzCoreBusItem,
     PzCoreBusParams, PzCoreBusResponseType, initial_offset, is_atomic_command,
@@ -389,15 +390,8 @@ impl PzCoreBusAssertions {
         } else {
             fit(&u64::MAX, c.data_width / 8)
         };
-        let mut data = fit(&data, c.data_width);
-        for byte in 0..c.data_width / 8 {
-            if byte_enable >> byte & 1 == 0 {
-                let byte_mask: U512 = (U512::MAX >> (512 - 8)) << (8 * byte);
-                data &= !byte_mask;
-            }
-        }
         PzCoreBusDataSample {
-            data,
+            data: enabled_bytes(&fit(&data, c.data_width), byte_enable),
             byte_enable,
             last: monitor_if.mdata_last,
         }

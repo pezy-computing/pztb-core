@@ -8,6 +8,8 @@
 //! master's and slave's variants, and the helpers on commands
 //! (`pzvip_corebus_utils`).
 
+use std::fmt;
+
 use verald::bnum::types::U512;
 
 use verald::prelude::{ItemEvent, constraint_fn, randomize, sequence_item};
@@ -263,11 +265,24 @@ pub(crate) fn beat_offset(#[constant] config: PzCoreBusConfig, address: u64) -> 
 /// pzvip_corebus's), which leave the other side's fields alone, on the
 /// configuration given as the randomization's context.
 ///
+/// `==` and `{:?}` take what the bus carries alone: not the delays,
+/// `need_response` and `drop_response`, which the agents alone use, nor
+/// `burst_length`, which follows from the others. With the byte enable in
+/// use, `==` takes the request data's bytes enabled alone.
+/// [`matches_request`] and [`matches_response`] compare, and
+/// [`debug_request`] and [`debug_response`] show, one side of it;
+/// [`debug_all`] shows every field.
+///
+/// [`matches_request`]: PzCoreBusItem::matches_request
+/// [`matches_response`]: PzCoreBusItem::matches_response
+/// [`debug_request`]: PzCoreBusItem::debug_request
+/// [`debug_response`]: PzCoreBusItem::debug_response
+/// [`debug_all`]: PzCoreBusItem::debug_all
 /// [`master`]: PzCoreBusItem::master
 /// [`slave`]: PzCoreBusItem::slave
 #[randomize(context = PzCoreBusConfig)]
 #[sequence_item]
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Default)]
 pub struct PzCoreBusItem {
     #[rand]
     pub command: PzCoreBusCommand,
@@ -334,6 +349,57 @@ pub struct PzCoreBusItem {
     pub drop_response: bool,
 }
 
+/// What the bus carries alone, as `{:?}` shows it, but the request data's
+/// bytes not enabled: the request and the response.
+impl PartialEq for PzCoreBusItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.matches_request(other) && self.matches_response(other)
+    }
+}
+
+/// What the bus carries alone, as `==` compares it.
+impl fmt::Debug for PzCoreBusItem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("PzCoreBusItem");
+        self.request_fields(&mut s);
+        self.response_fields(&mut s);
+        s.finish()
+    }
+}
+
+/// The fields of an item a [`DebugFields`] shows.
+#[derive(Clone, Copy)]
+enum Fields {
+    Request,
+    Response,
+    All,
+}
+
+/// An item with some of its fields shown.
+struct DebugFields<'a> {
+    item: &'a PzCoreBusItem,
+    fields: Fields,
+}
+
+impl fmt::Debug for DebugFields<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("PzCoreBusItem");
+        match self.fields {
+            Fields::Request => self.item.request_fields(&mut s),
+            Fields::Response => {
+                s.field("id", &self.item.id);
+                self.item.response_fields(&mut s);
+            }
+            Fields::All => {
+                self.item.request_fields(&mut s);
+                self.item.response_fields(&mut s);
+                self.item.agent_fields(&mut s);
+            }
+        }
+        s.finish()
+    }
+}
+
 impl PzCoreBusItem {
     /// A master's item: its sequence randomizes the request.
     pub fn master() -> Self {
@@ -344,6 +410,106 @@ impl PzCoreBusItem {
     /// slave's sequence randomizes the response.
     pub fn slave() -> Self {
         Self::default().with_constraints(PzCoreBusSlaveConstraints)
+    }
+
+    /// Whether the request is `other`'s, as `==` compares it, whatever
+    /// their responses: also before they have come.
+    pub fn matches_request(&self, other: &Self) -> bool {
+        self.command == other.command
+            && self.id == other.id
+            && self.address == other.address
+            && self.length == other.length
+            && self.atomic_command == other.atomic_command
+            && self.message_code == other.message_code
+            && self.request_info == other.request_info
+            && self.byte_enable == other.byte_enable
+            && self.is_request_data_equal(other)
+    }
+
+    /// Whether the response is `other`'s, its ID with it, whatever their
+    /// requests.
+    pub fn matches_response(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.response_type == other.response_type
+            && self.error == other.error
+            && self.response_data == other.response_data
+            && self.response_info == other.response_info
+    }
+
+    /// The item's request alone, to show:
+    /// `format!("{:x?}", item.debug_request())`.
+    pub fn debug_request(&self) -> impl fmt::Debug + '_ {
+        DebugFields {
+            item: self,
+            fields: Fields::Request,
+        }
+    }
+
+    /// The item's response alone, its ID with it, to show.
+    pub fn debug_response(&self) -> impl fmt::Debug + '_ {
+        DebugFields {
+            item: self,
+            fields: Fields::Response,
+        }
+    }
+
+    /// The item with every field, those `{:?}` leaves out too:
+    /// `format!("{:x?}", item.debug_all())`.
+    pub fn debug_all(&self) -> impl fmt::Debug + '_ {
+        DebugFields {
+            item: self,
+            fields: Fields::All,
+        }
+    }
+
+    /// Whether the request data is `other`'s, whose byte enable is the
+    /// same: its bytes enabled alone, or all without the byte enable.
+    fn is_request_data_equal(&self, other: &Self) -> bool {
+        self.request_data.len() == other.request_data.len()
+            && self
+                .request_data
+                .iter()
+                .zip(&other.request_data)
+                .enumerate()
+                .all(|(beat, (data, other))| {
+                    let enable = self.byte_enable.get(beat).copied().unwrap_or(u64::MAX);
+                    enabled_bytes(data, enable) == enabled_bytes(other, enable)
+                })
+    }
+
+    /// The request's fields: those `matches_request` compares.
+    fn request_fields(&self, s: &mut fmt::DebugStruct<'_, '_>) {
+        s.field("command", &self.command)
+            .field("id", &self.id)
+            .field("address", &self.address)
+            .field("length", &self.length)
+            .field("atomic_command", &self.atomic_command)
+            .field("message_code", &self.message_code)
+            .field("request_info", &self.request_info)
+            .field("request_data", &self.request_data)
+            .field("byte_enable", &self.byte_enable);
+    }
+
+    /// The response's fields: those `matches_response` compares, but the
+    /// ID, which is the request's.
+    fn response_fields(&self, s: &mut fmt::DebugStruct<'_, '_>) {
+        s.field("response_type", &self.response_type)
+            .field("error", &self.error)
+            .field("response_data", &self.response_data)
+            .field("response_info", &self.response_info);
+    }
+
+    /// The other fields: those the agents alone use, and `burst_length`.
+    fn agent_fields(&self, s: &mut fmt::DebugStruct<'_, '_>) {
+        s.field("burst_length", &self.burst_length)
+            .field("start_delay", &self.start_delay)
+            .field("data_delay", &self.data_delay)
+            .field("response_delay", &self.response_delay)
+            .field("command_accept_delay", &self.command_accept_delay)
+            .field("data_accept_delay", &self.data_accept_delay)
+            .field("response_accept_delay", &self.response_accept_delay)
+            .field("need_response", &self.need_response)
+            .field("drop_response", &self.drop_response);
     }
 
     pub fn is_request_with_data(&self) -> bool {
@@ -449,6 +615,17 @@ impl PzCoreBusItem {
             })
             .collect()
     }
+}
+
+/// `data` with its bytes enabled alone, the others 0.
+pub(crate) fn enabled_bytes(data: &U512, byte_enable: u64) -> U512 {
+    let byte_mask: U512 = U512::MAX >> (512 - 8);
+    (0..64)
+        .filter(|byte| byte_enable >> byte & 1 == 0)
+        .fold(*data, |data, byte| {
+            let disabled: U512 = byte_mask << (8 * byte);
+            data & !disabled
+        })
 }
 
 /// `width` ones.

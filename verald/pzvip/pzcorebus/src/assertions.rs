@@ -135,6 +135,27 @@ struct ActiveResponse {
     beat: u32,
 }
 
+/// A beat of write data against its command: its command's beats, its
+/// count in the burst (from 1), and `mdata_last` as carried.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct DataBeat {
+    beats: u32,
+    count: u32,
+    last: bool,
+}
+
+impl DataBeat {
+    /// Whether `mdata_last` is as its command has it: at the last beat
+    /// alone, with no beat after that.
+    fn is_last_valid(&self) -> bool {
+        if self.last {
+            self.count == self.beats
+        } else {
+            self.count < self.beats
+        }
+    }
+}
+
 /// A response's type and ID: its key among the commands waiting.
 type ResponseKey = (PzCoreBusResponseType, u32);
 
@@ -190,7 +211,8 @@ fn first_unit(config: &PzCoreBusConfig, item: &PzCoreBusItem) -> u32 {
 }
 
 /// What the checks across beats keep: the commands with data waiting for
-/// their data and the reverse, the non-posted commands waiting for their
+/// their data (their beats) and the data bursts waiting for their commands
+/// (their beats), the non-posted commands waiting for their
 /// responses, the responses begun, and the response whose piece is going
 /// on. It checks nothing: the hook does, from what it gives.
 #[derive(Debug, Default)]
@@ -204,36 +226,51 @@ struct Tracker {
 }
 
 impl Tracker {
-    /// An accepted command: its data and response awaited.
-    fn command(&mut self, config: &PzCoreBusConfig, item: &PzCoreBusItem) {
-        if config.is_memory() && is_command_with_data(item.command) {
-            self.data_beats.push_back(item.calc_burst_length(config));
-        }
+    /// An accepted command: its data and response awaited. It gives the last
+    /// beat of its data, if the data ended before it.
+    fn command(&mut self, config: &PzCoreBusConfig, item: &PzCoreBusItem) -> Option<DataBeat> {
         if is_non_posted_command(item.command) {
             self.waiting
                 .entry((response_type_of(item.command), item.id))
                 .or_default()
                 .push_back(ExpectedResponse::new(config, item));
         }
-    }
-
-    /// An accepted beat of write data, the last of its burst or not.
-    fn data(&mut self, last: bool) {
-        self.data_count += 1;
-        if last {
-            self.data_bursts.push_back(self.data_count);
-            self.data_count = 0;
+        if config.is_memory() && is_command_with_data(item.command) {
+            self.data_command(item.calc_burst_length(config))
+        } else {
+            None
         }
     }
 
-    /// The n-th command with data and the n-th data burst, paired as both
-    /// have come: each pair's beats, expected and seen.
-    fn match_data(&mut self) -> Vec<(u32, u32)> {
-        let pairs = self.data_beats.len().min(self.data_bursts.len());
-        self.data_beats
-            .drain(..pairs)
-            .zip(self.data_bursts.drain(..pairs))
-            .collect()
+    /// A command with data of `beats` beats: against the oldest burst
+    /// waiting, or waiting for its data.
+    fn data_command(&mut self, beats: u32) -> Option<DataBeat> {
+        let Some(count) = self.data_bursts.pop_front() else {
+            self.data_beats.push_back(beats);
+            return None;
+        };
+        Some(DataBeat {
+            beats,
+            count,
+            last: true,
+        })
+    }
+
+    /// An accepted beat of write data, the last of its burst or not: against
+    /// its command, if that has come; a burst ended without it waits.
+    fn data(&mut self, last: bool) -> Option<DataBeat> {
+        self.data_count += 1;
+        let count = self.data_count;
+        let beats = self.data_beats.front().copied();
+        if last {
+            self.data_count = 0;
+            if beats.is_some() {
+                self.data_beats.pop_front();
+            } else {
+                self.data_bursts.push_back(count);
+            }
+        }
+        beats.map(|beats| DataBeat { beats, count, last })
     }
 
     /// An accepted beat of a response: begun at its first beat, ended at
@@ -271,8 +308,10 @@ impl Tracker {
 ///
 /// - A command, its write data and a response are held until accepted
 ///   (the signals the bus has in use, a write's bytes enabled alone).
-/// - A memory bus's write data has its command's beats: one for an atomic,
-///   whose length is a beat's at most.
+/// - A memory bus's write data has its command's beats, `mdata_last` at the
+///   last of them alone: one for an atomic, whose length is a beat's at
+///   most. A burst ended before its command is checked as the command
+///   comes.
 /// - A response has a non-posted command of its type and ID before it, and
 ///   its beats; on MEMORY_H, `sresp_last` is never `0b01`, `0b11` at its
 ///   end, `0b10` within it only at the response boundary, where another
@@ -429,13 +468,14 @@ impl PzCoreBusAssertions {
             self.check_command_kind(&config, &item, &c);
             self.check_atomic_length(&config, &item, &c);
             self.check_length_from_beat_start(&config, &item, &c);
-            self.tracker.command(&config, &item);
+            if let Some(beat) = self.tracker.command(&config, &item) {
+                self.check_data_last(beat);
+            }
         }
         if bus.is_memory() && monitor_if.mdata_valid && monitor_if.sdata_accept {
-            self.tracker.data(monitor_if.mdata_last);
-        }
-        for (expected, beats) in self.tracker.match_data() {
-            self.check_data_beats(expected, beats);
+            if let Some(beat) = self.tracker.data(monitor_if.mdata_last) {
+                self.check_data_last(beat);
+            }
         }
         if monitor_if.sresp_valid && monitor_if.mresp_accept {
             let r = self.response_sample();
@@ -507,12 +547,15 @@ impl PzCoreBusAssertions {
         }
     }
 
-    /// A write's data has its command's beats.
+    /// `mdata_last` is at the last beat of its command's data alone.
     #[check]
-    fn check_data_beats(&self, expected: u32, beats: u32) {
+    fn check_data_last(&self, beat: DataBeat) {
         check!(
-            beats == expected,
-            "write data of {beats} beats, for a command of {expected}"
+            beat.is_last_valid(),
+            "write data's beat #{}: mdata_last {}, for a command of {} beats",
+            beat.count,
+            u8::from(beat.last),
+            beat.beats
         );
     }
 
@@ -622,5 +665,69 @@ impl PzCoreBusAssertions {
             expected.at(index),
             r.unit_enable
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn beat(beats: u32, count: u32, last: bool) -> Option<DataBeat> {
+        Some(DataBeat { beats, count, last })
+    }
+
+    #[test]
+    fn data_after_its_command_is_matched_at_each_beat() {
+        let mut t = Tracker::default();
+        assert_eq!(t.data_command(2), None);
+        assert_eq!(t.data_command(1), None);
+        assert_eq!(t.data(false), beat(2, 1, false));
+        assert_eq!(t.data(true), beat(2, 2, true));
+        assert_eq!(t.data(true), beat(1, 1, true));
+    }
+
+    #[test]
+    fn data_before_its_command_is_matched_as_the_command_comes() {
+        let mut t = Tracker::default();
+        assert_eq!(t.data(false), None);
+        assert_eq!(t.data(true), None);
+        assert_eq!(t.data(true), None);
+        assert_eq!(t.data_command(2), beat(2, 2, true));
+        assert_eq!(t.data_command(1), beat(1, 1, true));
+    }
+
+    #[test]
+    fn a_command_amid_its_data_is_matched_from_the_next_beat() {
+        let mut t = Tracker::default();
+        assert_eq!(t.data(false), None);
+        assert_eq!(t.data_command(2), None);
+        assert_eq!(t.data(true), beat(2, 2, true));
+    }
+
+    #[test]
+    fn mdata_last_is_valid_at_the_last_beat_alone() {
+        let valid = |count, last| beat(2, count, last).unwrap().is_last_valid();
+        assert!(valid(1, false) && valid(2, true));
+        assert!(!valid(1, true) && !valid(2, false));
+        assert!(!valid(3, true) && !valid(3, false));
+    }
+
+    #[test]
+    fn a_beat_past_the_end_is_invalid_once_the_command_comes() {
+        let mut t = Tracker::default();
+        assert_eq!(t.data(false), None);
+        assert_eq!(t.data(false), None);
+        assert_eq!(t.data_command(2), None);
+        assert!(!t.data(false).unwrap().is_last_valid());
+    }
+
+    #[test]
+    fn a_burst_ends_at_mdata_last_alone() {
+        let mut t = Tracker::default();
+        assert_eq!(t.data_command(1), None);
+        assert_eq!(t.data_command(3), None);
+        assert_eq!(t.data(false), beat(1, 1, false));
+        assert_eq!(t.data(true), beat(1, 2, true));
+        assert_eq!(t.data(true), beat(3, 1, true));
     }
 }

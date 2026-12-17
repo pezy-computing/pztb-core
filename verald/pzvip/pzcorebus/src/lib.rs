@@ -30,9 +30,6 @@
 
 #![allow(async_fn_in_trait)]
 
-use verald::tb::core::FromSetting;
-use veryl_component::{Packed, Value};
-
 // Generated from the description Veryl writes into this crate at each run
 // (`veryl.types.json`).
 veryl_component::import!(pzcorebus_pkg);
@@ -42,6 +39,9 @@ veryl_component::import!(pzcorebus_if, use(pzcorebus_pkg = crate::pzcorebus_pkg)
 pub type PzCoreBusProfile = pzcorebus_pkg::BusProfile;
 pub type PzCoreBusCommand = pzcorebus_pkg::Command;
 pub type PzCoreBusResponseType = pzcorebus_pkg::ResponseType;
+/// The bus's configuration, as a test module passes it
+/// (`tb.set("<key>", params)`), read in a test's `setup`:
+/// `setup_context.get::<PzCoreBusParams>("<key>")?`.
 pub type PzCoreBusParams = pzcorebus_pkg::BusParams;
 
 // The enums of the package as random variables.
@@ -94,15 +94,6 @@ pub use slave_sequence::{
 pub use waiter::{
     PzCoreBusItemFuture, PzCoreBusItemWaiter, PzCoreBusItemWaiters, PzCoreBusMonitorPort,
 };
-
-/// The bus's configuration, as a test module passes it
-/// (`tb.set("<key>", config)`), read in a test's `setup`:
-/// `setup_context.get::<PzCoreBusParams>("<key>")?`.
-impl FromSetting for PzCoreBusParams {
-    fn from_setting(value: &Value) -> Result<Self, String> {
-        Self::from_value(value).map_err(|e| e.to_string())
-    }
-}
 
 // The limits on the project's properties. Veryl has no check at compile
 // time, so they are checked here, on the description it writes: a project

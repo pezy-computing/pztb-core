@@ -5,7 +5,7 @@
 //========================================
 
 //! The bus's assertions, over the monitor modport, with the bus's
-//! configuration (`params`) as a signal: what pzbcm's SVA checker
+//! configuration (`params`) as a constant: what pzbcm's SVA checker
 //! (`pzcorebus_sva_checker`) checks, and MEMORY_H's response pieces and
 //! unit enables, as pzvip_corebus's slave drives them.
 
@@ -305,7 +305,7 @@ impl Tracker {
 /// not asserted. Bound by member names (`tb.bind_to_instance(path,
 /// "PzCoreBusAssertions")`): `clk` and `rst`, the monitor modport as
 /// `monitor_if` (the testbench's agents' name) and the bus's
-/// configuration as the signal `params` (`tb.set_input`).
+/// configuration as the constant `params` (`tb.set`).
 ///
 /// - A command, its write data and a response are held until accepted
 ///   (the signals the bus has in use, a write's bytes enabled alone).
@@ -327,7 +327,7 @@ pub struct PzCoreBusAssertions {
     rst: Reset,
     #[modport]
     monitor_if: pzcorebus_if::Monitor,
-    #[input]
+    #[constant]
     params: PzCoreBusParams,
     tracker: Tracker,
 }

@@ -108,15 +108,15 @@ let request = request.await;
 The bus's assertions (`PzCoreBusAssertions`) go into the component's
 `export!` (`assertions = [PzCoreBusAssertions]`) and bind by their members'
 names: the clock `clk`, the reset `rst`, the monitor modport
-`monitor_if` and the bus's configuration as the signal
-`params`:
+`monitor_if` and the bus's configuration as the constant
+`params`, the one the testbench reads:
 
 ```veryl
 initial {
   tb.set_modport("monitor_if", bus.monitor);
   tb.set_clock("clk", clk);
   tb.set_reset("rst", rst);
-  tb.set_input("params", params);
+  tb.set("params", params);
   tb.bind_to_instance("", "PzCoreBusAssertions");
   // ..
 }

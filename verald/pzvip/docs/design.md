@@ -144,9 +144,9 @@ verald/pzvip/
   `pzcorebus_config`'s derived fields (the data size, the byte enable's
   width, ..) and the signals' positions are not taken; the testbench
   derives them.
-- The crate implements Verald's `FromSetting` for it
-  (`PzCoreBusParams`) with `Packed::from_value`, so a test's `setup`
-  reads it typed: `setup_context.get::<PzCoreBusParams>("params")`.
+- `SetupContext::get` takes any `Packed` type, as the struct `import!`
+  generates is (`PzCoreBusParams`), so a test's `setup` reads it typed:
+  `setup_context.get::<PzCoreBusParams>("params")`.
   Checked in the example: every field comes through.
 - The enum of the profile is `bus_profile`, since the struct's field is
   `profile`, as `pzcorebus_config`'s, and Veryl takes the two for one name.
@@ -420,10 +420,11 @@ subscriber's at its build).
   pzbcm's is not. It binds by member names (the SDK checks a signal's
   width fits the field's type), not by the interface's type, so the VIP's
   struct reads any interface of the same members' names.
-- The bus's configuration is a signal too, `#[input] params` of the
-  package's `bus_params` struct (`tb.set_input`), so that the assertions
-  take it as the testbench does, from the test module. The block reads
-  the widths and sizes from it every cycle, through its methods
+- The bus's configuration is a constant, `#[constant] params` of the
+  package's `bus_params` struct: bound at the root, the block reads the
+  same `tb.set("params", ..)` as the testbench; bound to an instance, its
+  key is `<path>.params`. It is read once, when the block is bound. The
+  block takes the widths and sizes from it every cycle, through its methods
   (`params.normalized()`), and makes a `PzCoreBusConfig` where it
   computes a command's beats or unit enables: the configuration holds
   `Rc`s, and an assertion block is `Send`, so the block does not keep one.

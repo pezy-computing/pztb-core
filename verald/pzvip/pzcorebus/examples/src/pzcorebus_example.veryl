@@ -64,8 +64,8 @@ package pzcorebus_example_pkg {
 /// `veryl test` runs the tests in parallel.
 #[testbench]
 module pzcorebus_tb (
-  /// The bus's configuration: handed to the testbench, and read by the
-  /// assertions as a signal.
+  /// The bus's configuration: a constant the testbench and the assertions
+  /// read.
   params   : input pzcorebus::pzcorebus_pkg::bus_params,
   test_name: input string                              ,
 ) {
@@ -85,7 +85,6 @@ module pzcorebus_tb (
     // The bus's assertions: the clock and the reset by their own names.
     tb.set_clock("clk", clk);
     tb.set_reset("rst", rst);
-    tb.set_input("params", params);
     tb.bind_to_instance("", "PzCoreBusAssertions");
     tb.start(test_name);
     clk.start();

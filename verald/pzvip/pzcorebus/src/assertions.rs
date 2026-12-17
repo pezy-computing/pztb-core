@@ -206,11 +206,6 @@ fn profile_commands(config: &PzCoreBusConfig) -> &'static [PzCoreBusCommand] {
     }
 }
 
-/// The unit a request starts at within its first beat.
-fn first_unit(config: &PzCoreBusConfig, item: &PzCoreBusItem) -> u32 {
-    initial_offset(config, item.command, item.address, true)
-}
-
 /// What the checks across beats keep: the commands with data waiting for
 /// their data (their beats) and the data bursts waiting for their commands
 /// (their beats), the non-posted commands waiting for their
@@ -461,7 +456,7 @@ impl PzCoreBusAssertions {
             let item = command_item(&config, &c);
             self.check_command_kind(&config, &item, &c);
             self.check_atomic_length(&config, &item, &c);
-            self.check_length_from_beat_start(&config, &item, &c);
+            self.check_length_from_widest_beat_start(&config, &item, &c);
             if let Some(beat) = self.tracker.command(&config, &item) {
                 self.check_data_last(beat);
             }
@@ -517,10 +512,10 @@ impl PzCoreBusAssertions {
         }
     }
 
-    /// A memory request's units, from its first beat's start, are the
-    /// largest length at most.
+    /// A memory request's units, from the start of the widest beat on the
+    /// path (of `max_data_width`), are the largest length at most.
     #[check]
-    fn check_length_from_beat_start(
+    fn check_length_from_widest_beat_start(
         &self,
         config: &PzCoreBusConfig,
         item: &PzCoreBusItem,
@@ -530,10 +525,10 @@ impl PzCoreBusAssertions {
             && !is_atomic_command(item.command)
             && !is_message_command(item.command)
         {
-            let offset = first_unit(config, item);
+            let offset = initial_offset(config, item.command, item.address, false);
             check!(
                 item.length + offset <= config.params.max_length,
-                "a length {} from unit {offset} of its first beat is more than the largest \
+                "a length {} from unit {offset} of the widest beat is more than the largest \
                  length {}: {c:x?}",
                 item.length,
                 config.params.max_length

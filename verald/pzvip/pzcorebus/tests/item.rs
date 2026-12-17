@@ -287,8 +287,8 @@ fn a_request_follows_the_configuration() {
                 assert!((1..=c.max_atomic_length()).contains(&item.length));
             } else {
                 assert!((1..=32).contains(&item.length));
-                // Within the largest length from its first beat's start.
-                let offset = initial_offset(&c, item.command, item.address, true);
+                // Within the largest length from the widest beat's start.
+                let offset = initial_offset(&c, item.command, item.address, false);
                 assert!(item.length + offset <= 32, "{profile:?}: {item:?}");
             }
             let beats = item.calc_burst_length(&c);

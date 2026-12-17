@@ -254,6 +254,15 @@ pub(crate) fn beat_offset(#[constant] config: PzCoreBusConfig, address: u64) -> 
     (address >> { config.address_shift() }) % { u64::from(config.data_size()) }
 }
 
+/// The unit `address` starts at within the widest beat on the path, of
+/// `max_data_width` ([`initial_offset`] for a response, in constraints):
+/// a request's length is counted from it, so that it is within the largest
+/// length on every bus of the path, whatever their widths.
+#[constraint_fn]
+pub(crate) fn max_beat_offset(#[constant] config: PzCoreBusConfig, address: u64) -> u32 {
+    (address >> { config.address_shift() }) % { u64::from(config.max_data_size()) }
+}
+
 /// A pzcorebus transaction: its request (command, address, length, data)
 /// and its response, with the delays a master or a slave drives it with.
 ///

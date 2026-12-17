@@ -12,7 +12,8 @@ use verald_vip_common::delay_constraint;
 
 use crate::PzCoreBusCommand;
 use crate::item::{
-    CSR_COMMANDS, MEMORY_COMMANDS, PzCoreBusItem, atomic, beat_offset, message, posted, with_data,
+    CSR_COMMANDS, MEMORY_COMMANDS, PzCoreBusItem, atomic, beat_offset, max_beat_offset, message,
+    posted, with_data,
 };
 
 /// The constraints of a master's request ([`PzCoreBusItem::master`]),
@@ -71,9 +72,10 @@ impl PzCoreBusMasterConstraints {
             length >= 1;
             length <= { context.max_atomic_length() };
         } else {
-            // A request's units, from its first beat's start (the address's
-            // offset in it), are the largest length at most.
-            let offset: u32 = beat_offset(context, address);
+            // A request's units, from the start of the widest beat on the
+            // path (the address's offset in `max_data_width`), are the
+            // largest length at most: so on every bus of the path.
+            let offset: u32 = max_beat_offset(context, address);
             length >= 1;
             length + offset <= { context.params.max_length };
         }

@@ -557,3 +557,44 @@ fn the_request_and_the_response_are_compared_and_shown_alone() {
     // The whole has the ID once.
     assert_eq!(format!("{item:?}").matches(" id: ").count(), 1);
 }
+
+#[test]
+fn the_command_and_the_write_data_are_compared_alone() {
+    let item = PzCoreBusItem {
+        command: Write,
+        id: 1,
+        address: 0x1000,
+        length: 4,
+        request_data: vec![0x1122u64.as_()],
+        byte_enable: vec![0b01],
+        ..PzCoreBusItem::default()
+    };
+
+    // Each change, and whether it is the command's and the write data's.
+    type Change = fn(&mut PzCoreBusItem);
+    let changes: [(Change, bool, bool); 15] = [
+        (|i| i.command = WriteNp, true, false),
+        (|i| i.id = 2, true, false),
+        (|i| i.address = 0x2000, true, false),
+        (|i| i.length = 3, true, false),
+        (|i| i.atomic_command = 1, true, false),
+        (|i| i.message_code = 1, true, false),
+        (|i| i.request_info = 1, true, false),
+        (|i| i.request_data = vec![0x11ffu64.as_()], false, true),
+        (|i| i.request_data = Vec::new(), false, true),
+        (|i| i.byte_enable = vec![0b11], false, true),
+        // A byte not enabled.
+        (|i| i.request_data = vec![0xff22u64.as_()], false, false),
+        // The response's, and the agents'.
+        (|i| i.error = vec![true], false, false),
+        (|i| i.response_data = vec![U512::MAX], false, false),
+        (|i| i.burst_length = 1, false, false),
+        (|i| i.data_delay = vec![1], false, false),
+    ];
+    for (index, (change, in_command, in_write_data)) in changes.iter().enumerate() {
+        let mut other = item.clone();
+        change(&mut other);
+        assert_eq!(!item.match_command(&other), *in_command, "{index}");
+        assert_eq!(!item.match_write_data(&other), *in_write_data, "{index}");
+    }
+}

@@ -271,10 +271,13 @@ pub(crate) fn beat_offset(#[constant] config: PzCoreBusConfig, address: u64) -> 
 /// use, `==` takes the request data's bytes enabled alone.
 /// [`matches_request`] and [`matches_response`] compare, and
 /// [`debug_request`] and [`debug_response`] show, one side of it;
-/// [`debug_all`] shows every field.
+/// [`debug_all`] shows every field. [`match_command`] and
+/// [`match_write_data`] compare one channel of the request.
 ///
 /// [`matches_request`]: PzCoreBusItem::matches_request
 /// [`matches_response`]: PzCoreBusItem::matches_response
+/// [`match_command`]: PzCoreBusItem::match_command
+/// [`match_write_data`]: PzCoreBusItem::match_write_data
 /// [`debug_request`]: PzCoreBusItem::debug_request
 /// [`debug_response`]: PzCoreBusItem::debug_response
 /// [`debug_all`]: PzCoreBusItem::debug_all
@@ -415,6 +418,15 @@ impl PzCoreBusItem {
     /// Whether the request is `other`'s, as `==` compares it, whatever
     /// their responses: also before they have come.
     pub fn matches_request(&self, other: &Self) -> bool {
+        self.match_command(other) && self.match_write_data(other)
+    }
+
+    /// Whether the command (the mcmd channel) is `other`'s, whatever their
+    /// request data: also before it has come. The data a CSR bus carries
+    /// with the command is [`match_write_data`]'s.
+    ///
+    /// [`match_write_data`]: PzCoreBusItem::match_write_data
+    pub fn match_command(&self, other: &Self) -> bool {
         self.command == other.command
             && self.id == other.id
             && self.address == other.address
@@ -422,8 +434,14 @@ impl PzCoreBusItem {
             && self.atomic_command == other.atomic_command
             && self.message_code == other.message_code
             && self.request_info == other.request_info
-            && self.byte_enable == other.byte_enable
-            && self.is_request_data_equal(other)
+    }
+
+    /// Whether the request data and its byte enable (the mdata channel on a
+    /// memory bus, with the command on a CSR bus) are `other`'s, whatever
+    /// their commands: the data's bytes enabled alone, as `==` compares
+    /// them. Two without data match.
+    pub fn match_write_data(&self, other: &Self) -> bool {
+        self.byte_enable == other.byte_enable && self.is_request_data_equal(other)
     }
 
     /// Whether the response is `other`'s, its ID with it, whatever their

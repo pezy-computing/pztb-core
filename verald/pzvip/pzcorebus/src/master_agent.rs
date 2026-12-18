@@ -264,8 +264,7 @@ impl Component for PzCoreBusMasterDriver {
                 run_context,
             ));
         })
-        .await;
-        unreachable!("the channels' threads never end")
+        .await
     }
 
     /// At a reset: the items in flight are ended and dropped (their
@@ -282,14 +281,14 @@ impl Component for PzCoreBusMasterDriver {
 }
 
 /// Takes each item as it comes and hands it to the channels.
-async fn receive_thread(port: &SeqItemPort<PzCoreBusItem>, q: &Queues, config: &PzCoreBusConfig) {
+async fn receive_thread(
+    port: &SeqItemPort<PzCoreBusItem>,
+    q: &Queues,
+    config: &PzCoreBusConfig,
+) -> Result<(), TestError> {
     loop {
-        // The agent connects the port: neither fails.
-        let item = port
-            .get_next_item()
-            .await
-            .expect("the driver's port is connected");
-        port.item_done().expect("the driver's port is connected");
+        let item = port.get_next_item().await?;
+        port.item_done()?;
         {
             let mut outstanding = q.outstanding.borrow_mut();
             outstanding.retain(|i| !i.ended());
@@ -311,20 +310,27 @@ async fn receive_thread(port: &SeqItemPort<PzCoreBusItem>, q: &Queues, config: &
 
 /// At a request's end: a posted request's item has ended, and gets its
 /// response back if it asked.
-fn request_done(item: &PzCoreBusItemHandle, port: &SeqItemPort<PzCoreBusItem>) {
+fn request_done(
+    item: &PzCoreBusItemHandle,
+    port: &SeqItemPort<PzCoreBusItem>,
+) -> Result<(), TestError> {
     let posted = item.borrow().is_posted_request();
     if posted {
-        put_response(item, port);
+        put_response(item, port)?;
     }
+    Ok(())
 }
 
 /// Returns an ended item to its sequence if it asked.
-fn put_response(item: &PzCoreBusItemHandle, port: &SeqItemPort<PzCoreBusItem>) {
+fn put_response(
+    item: &PzCoreBusItemHandle,
+    port: &SeqItemPort<PzCoreBusItem>,
+) -> Result<(), TestError> {
     if item.borrow().need_response {
         let response = item.borrow().clone();
-        port.put_response(item, response)
-            .expect("the driver's port is connected");
+        port.put_response(item, response)?;
     }
+    Ok(())
 }
 
 /// The command channel: each request after its start delay, held until the
@@ -334,7 +340,7 @@ async fn command_thread(
     q: &Queues,
     port: &SeqItemPort<PzCoreBusItem>,
     config: &PzCoreBusConfig,
-) {
+) -> Result<(), TestError> {
     loop {
         let item = q.command.get().await;
         let delay = item.borrow().start_delay;
@@ -344,7 +350,7 @@ async fn command_thread(
         cb.tick_until(|c| c.bus.scmd_accept).await;
         cb.drive_idle();
         if end_command(&item, config) {
-            request_done(&item, port);
+            request_done(&item, port)?;
         }
     }
 }
@@ -356,7 +362,7 @@ async fn data_thread(
     q: &Queues,
     port: &SeqItemPort<PzCoreBusItem>,
     config: &PzCoreBusConfig,
-) {
+) -> Result<(), TestError> {
     loop {
         let item = q.data.get().await;
         let beats = item.borrow().request_data.len();
@@ -371,7 +377,7 @@ async fn data_thread(
             cb.drive_idle();
         }
         if end_data(&item, config) {
-            request_done(&item, port);
+            request_done(&item, port)?;
         }
     }
 }
@@ -384,7 +390,7 @@ async fn response_thread(
     port: &SeqItemPort<PzCoreBusItem>,
     config: &PzCoreBusConfig,
     run_context: &RunContext,
-) {
+) -> Result<(), TestError> {
     loop {
         if config.use_force_response_accept_low {
             cb.tick().await;
@@ -422,7 +428,7 @@ async fn response_thread(
                 cb.bus.mresp_accept = true;
                 cb.tick().await;
             }
-            take_beat(cb, q, port, config);
+            take_beat(cb, q, port, config)?;
             if delay > 0 {
                 cb.bus.mresp_accept = false;
                 cb.ticks(u64::from(delay)).await;
@@ -432,7 +438,7 @@ async fn response_thread(
             cb.ticks(u64::from(delay)).await;
             cb.bus.mresp_accept = true;
             cb.tick().await;
-            take_beat(cb, q, port, config);
+            take_beat(cb, q, port, config)?;
             cb.bus.mresp_accept = false;
         }
     }
@@ -445,11 +451,12 @@ fn take_beat(
     q: &Queues,
     port: &SeqItemPort<PzCoreBusItem>,
     config: &PzCoreBusConfig,
-) {
+) -> Result<(), TestError> {
     if let Some(item) = q.responses.store(cb.sample_response(config), config) {
         end_response(&item);
-        put_response(&item, port);
+        put_response(&item, port)?;
     }
+    Ok(())
 }
 
 /// The master's sequencer, with the item waiters of the monitor's ports

@@ -267,8 +267,7 @@ impl<S: PzCoreBusSide> Component for PzCoreBusMonitor<S> {
                 run_context,
             ));
         })
-        .await;
-        unreachable!("the channels' threads never end")
+        .await
     }
 
     /// At a reset: the items being gathered are ended and dropped.
@@ -310,7 +309,7 @@ async fn command_thread<S: PzCoreBusSide>(
     config: &PzCoreBusConfig,
     stores: &Stores,
     ports: &Ports,
-) {
+) -> Result<(), TestError> {
     loop {
         cb.tick_until(|c| c.bus.mcmd_valid).await;
         let command = cb.bus.mcmd;
@@ -351,7 +350,7 @@ async fn data_thread<S: PzCoreBusSide>(
     config: &PzCoreBusConfig,
     stores: &Stores,
     ports: &Ports,
-) {
+) -> Result<(), TestError> {
     let mut current: Option<(PzCoreBusItemHandle, Vec<U512>, Vec<u64>)> = None;
     loop {
         cb.tick_until(|c| c.bus.mdata_valid).await;
@@ -400,7 +399,7 @@ async fn response_thread(
     stores: &Stores,
     ports: &Ports,
     run_context: &RunContext,
-) {
+) -> Result<(), TestError> {
     loop {
         cb.tick_until(|c| c.bus.sresp_valid).await;
         let id = cb.response_id(config);

@@ -199,22 +199,17 @@ impl Sequence for WriteReadSequence {
 
         let sequencer = self.sequencer_handle().clone();
         let parent: &Self = self;
-        let failures = RefCell::new(Vec::new());
         fork_scope(async |scope| {
             for region in 20..40 {
-                let (sequencer, failures) = (&sequencer, &failures);
+                let sequencer = &sequencer;
                 scope.fork(async move {
-                    let mut access = WriteReadAccess::new(region);
-                    if let Err(error) = access.start_from(sequencer, parent).await {
-                        failures.borrow_mut().push(error);
-                    }
+                    WriteReadAccess::new(region)
+                        .start_from(sequencer, parent)
+                        .await
                 });
             }
         })
-        .await;
-        if let Some(error) = failures.into_inner().into_iter().next() {
-            return Err(error);
-        }
+        .await?;
 
         for _ in 0..20 {
             self.access(random_request(&config)?).await?;

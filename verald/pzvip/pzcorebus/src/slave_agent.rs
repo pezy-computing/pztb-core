@@ -356,8 +356,7 @@ impl Component for PzCoreBusSlaveDriver {
             scope.fork(start_delay_thread(clk, q, config));
             scope.fork(response_thread(&mut d.response, &q.started, config));
         })
-        .await;
-        unreachable!("the channels' threads never end")
+        .await
     }
 
     /// At a reset: the items in flight are dropped (the monitor ends them),
@@ -387,14 +386,13 @@ fn command_accept_blocked(context: &PzCoreBusContext) -> bool {
 /// Takes each item as it comes: its accept delays to the request channels,
 /// and a non-posted request's to its start delay, unless its response is
 /// dropped.
-async fn receive_thread(port: &SeqItemPort<PzCoreBusItemHandle>, q: &Queues) {
+async fn receive_thread(
+    port: &SeqItemPort<PzCoreBusItemHandle>,
+    q: &Queues,
+) -> Result<(), TestError> {
     loop {
-        // The agent connects the port: neither fails.
-        let item = port
-            .get_next_item()
-            .await
-            .expect("the driver's port is connected");
-        port.item_done().expect("the driver's port is connected");
+        let item = port.get_next_item().await?;
+        port.item_done()?;
         let item = item.borrow().clone();
         // A request a reset cut short, sent after it.
         if item.ended() {
@@ -430,7 +428,11 @@ struct AcceptRule<D, L, B> {
 /// A request channel's accept: at rest high, it goes low for the delay
 /// after each valid; at rest low, it goes high for one cycle after the
 /// delay. Held low while blocked.
-async fn accept_thread<C, D, L, B>(cb: &mut C, delays: &AcceptDelays, rule: AcceptRule<D, L, B>)
+async fn accept_thread<C, D, L, B>(
+    cb: &mut C,
+    delays: &AcceptDelays,
+    rule: AcceptRule<D, L, B>,
+) -> Result<(), TestError>
 where
     C: AcceptChannel,
     D: Fn() -> bool,
@@ -477,7 +479,11 @@ where
 /// processes its requests in parallel. A queue's first starts at 0, and the
 /// next in its queue as soon as it is first with its delay out: the
 /// responses keep their queue's order.
-async fn start_delay_thread(clk: Clock, q: &Queues, config: &PzCoreBusConfig) {
+async fn start_delay_thread(
+    clk: Clock,
+    q: &Queues,
+    config: &PzCoreBusConfig,
+) -> Result<(), TestError> {
     let mut waiting: BTreeMap<u32, VecDeque<(PzCoreBusItemHandle, u32)>> = BTreeMap::new();
     loop {
         if waiting.is_empty() {
@@ -525,7 +531,7 @@ async fn response_thread(
     cb: &mut ResponseCb,
     started: &Fifo<(u32, PzCoreBusItemHandle)>,
     config: &PzCoreBusConfig,
-) {
+) -> Result<(), TestError> {
     let mut queues: BTreeMap<u32, VecDeque<PzCoreBusItemHandle>> = BTreeMap::new();
     let mut active: Vec<Active> = Vec::new();
     loop {

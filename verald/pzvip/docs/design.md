@@ -451,9 +451,10 @@ subscriber's at its build).
   (`sresp_last`'s bit 0 at its last beat alone). On MEMORY_H, a response
   ends with `0b11`, a piece ends (`0b10`) within it only at the response
   boundary, and `sresp_uniten` is the command's units
-  (`PzCoreBusItem::response_unit_enables`, 0 for a response without
-  data). Another response comes between a response's beats only after a
-  piece's end (MEMORY_H), never on MEMORY_L.
+  (`PzCoreBusItem::response_unit_enables`; a response without data's is
+  undefined, and not checked). Another response comes between a
+  response's beats only after a piece's end (MEMORY_H), never on
+  MEMORY_L.
 - The beats and unit enables are the VIP's own calculations (the item's),
   as the slave drives them: written once, so the assertions do not find an
   error the VIP's slave shares, but find a design's.

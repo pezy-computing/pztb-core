@@ -461,10 +461,12 @@ impl PzCoreBusAssertions {
                 self.check_data_last(beat);
             }
         }
-        if bus.is_memory() && monitor_if.mdata_valid && monitor_if.sdata_accept {
-            if let Some(beat) = self.tracker.data(monitor_if.mdata_last) {
-                self.check_data_last(beat);
-            }
+        if bus.is_memory()
+            && monitor_if.mdata_valid
+            && monitor_if.sdata_accept
+            && let Some(beat) = self.tracker.data(monitor_if.mdata_last)
+        {
+            self.check_data_last(beat);
         }
         if monitor_if.sresp_valid && monitor_if.mresp_accept {
             let r = self.response_sample();
@@ -638,7 +640,8 @@ impl PzCoreBusAssertions {
         }
     }
 
-    /// A MEMORY_H response's `sresp_uniten` is its command's units.
+    /// A MEMORY_H response's `sresp_uniten` is its command's units. A
+    /// response without data's is undefined: not checked.
     #[check]
     fn check_unit_enable(
         &self,
@@ -647,6 +650,9 @@ impl PzCoreBusAssertions {
         index: u32,
         r: &PzCoreBusResponseSample,
     ) {
+        if r.response_type != PzCoreBusResponseType::ResponseWithData {
+            return;
+        }
         let unit_enable = expected.unit_enable(bus, index);
         check!(
             r.unit_enable == unit_enable,

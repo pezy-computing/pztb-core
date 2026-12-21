@@ -82,6 +82,9 @@ struct ExpectedResponse {
     boundary_beats: u32,
     /// MEMORY_H: each beat's `sresp_uniten`.
     unit_enables: Vec<u64>,
+    /// A memory bus's command with data: its data burst's index among the
+    /// commands with data (from 0), received before the response.
+    data_burst: Option<u64>,
 }
 
 impl ExpectedResponse {
@@ -104,6 +107,7 @@ impl ExpectedResponse {
             boundary_offset,
             boundary_beats,
             unit_enables: item.response_unit_enables(config),
+            data_burst: None,
         }
     }
 
@@ -161,14 +165,16 @@ impl DataBeat {
 type ResponseKey = (PzCoreBusResponseType, u32);
 
 /// A response's beat, as the checks take it: its command's response (none
-/// without a command), the beat's index, and the response whose piece was
-/// going on before it.
+/// without a command), the beat's index, the response whose piece was
+/// going on before it, and whether its command's write data has all been
+/// received (true without data).
 #[derive(Debug)]
 struct ResponseBeat {
     key: ResponseKey,
     expected: Option<ExpectedResponse>,
     index: u32,
     piece: Option<ResponseKey>,
+    data_received: bool,
 }
 
 /// The response's type a non-posted command's response has.
@@ -208,14 +214,18 @@ fn profile_commands(config: &PzCoreBusConfig) -> &'static [PzCoreBusCommand] {
 
 /// What the checks across beats keep: the commands with data waiting for
 /// their data (their beats) and the data bursts waiting for their commands
-/// (their beats), the non-posted commands waiting for their
-/// responses, the responses begun, and the response whose piece is going
-/// on. It checks nothing: the hook does, from what it gives.
+/// (their beats), the commands with data and the data bursts ended so far
+/// (the n-th command's data is the n-th burst), the non-posted commands
+/// waiting for their responses, the responses begun, and the response
+/// whose piece is going on. It checks nothing: the hook does, from what it
+/// gives.
 #[derive(Debug, Default)]
 struct Tracker {
     data_beats: VecDeque<u32>,
     data_bursts: VecDeque<u32>,
     data_count: u32,
+    data_commands: u64,
+    bursts_ended: u64,
     waiting: HashMap<ResponseKey, VecDeque<ExpectedResponse>>,
     active: HashMap<ResponseKey, ActiveResponse>,
     piece: Option<ResponseKey>,
@@ -225,13 +235,17 @@ impl Tracker {
     /// An accepted command: its data and response awaited. It gives the last
     /// beat of its data, if the data ended before it.
     fn command(&mut self, config: &PzCoreBusConfig, item: &PzCoreBusItem) -> Option<DataBeat> {
+        let with_data = config.is_memory() && is_command_with_data(item.command);
         if is_non_posted_command(item.command) {
+            let mut expected = ExpectedResponse::new(config, item);
+            expected.data_burst = with_data.then_some(self.data_commands);
             self.waiting
                 .entry((response_type_of(item.command), item.id))
                 .or_default()
-                .push_back(ExpectedResponse::new(config, item));
+                .push_back(expected);
         }
-        if config.is_memory() && is_command_with_data(item.command) {
+        if with_data {
+            self.data_commands += 1;
             self.data_command(item.calc_burst_length(config))
         } else {
             None
@@ -260,6 +274,7 @@ impl Tracker {
         let beats = self.data_beats.front().copied();
         if last {
             self.data_count = 0;
+            self.bursts_ended += 1;
             if beats.is_some() {
                 self.data_beats.pop_front();
             } else {
@@ -278,11 +293,17 @@ impl Tracker {
             expected: self.waiting.get_mut(&key).and_then(VecDeque::pop_front),
             beat: 0,
         });
+        let data_received = active
+            .expected
+            .as_ref()
+            .and_then(|expected| expected.data_burst)
+            .is_none_or(|burst| burst < self.bursts_ended);
         let beat = ResponseBeat {
             key,
             expected: active.expected.clone(),
             index: active.beat,
             piece,
+            data_received,
         };
         let ends = bus.is_csr() || r.last & 0b01 != 0;
         let piece_ends = ends || (bus.is_memory_h() && r.last & 0b10 != 0);
@@ -309,7 +330,9 @@ impl Tracker {
 ///   most. A burst ended before its command is checked as the command
 ///   comes.
 /// - A response has a non-posted command of its type and ID before it, and
-///   its beats; on MEMORY_H, `sresp_last` is never `0b01`, `0b11` at its
+///   its beats; the response to a command with data on a memory bus comes
+///   after its data's last beat (accepted at the same edge, the data is
+///   taken first); on MEMORY_H, `sresp_last` is never `0b01`, `0b11` at its
 ///   end, `0b10` within it only at the response boundary, where another
 ///   response may come between its beats, and `sresp_uniten` is its
 ///   command's units. On MEMORY_L, a response's beats come together.
@@ -473,6 +496,7 @@ impl PzCoreBusAssertions {
             let beat = self.tracker.response(&bus, &r);
             self.check_piece(&beat, &r);
             self.check_response_has_command(&beat, &r);
+            self.check_response_after_its_data(&beat, &r);
             if let Some(expected) = &beat.expected {
                 self.check_response_beat(&bus, expected, beat.index, &r);
             }
@@ -569,6 +593,21 @@ impl PzCoreBusAssertions {
             beat.expected.is_some(),
             "a response with no non-posted command: {r:x?}"
         );
+    }
+
+    /// The response to a command with data comes after its data's last
+    /// beat: checked at its first beat.
+    #[check]
+    fn check_response_after_its_data(&self, beat: &ResponseBeat, r: &PzCoreBusResponseSample) {
+        if let Some(expected) = &beat.expected
+            && beat.index == 0
+        {
+            check!(
+                beat.data_received,
+                "{}: before its write data's last beat: {r:x?}",
+                expected.at(0)
+            );
+        }
     }
 
     /// A response's beat against its command, as the profile has it.
@@ -714,6 +753,77 @@ mod tests {
         assert_eq!(t.data(false), None);
         assert_eq!(t.data_command(2), None);
         assert!(!t.data(false).unwrap().is_last_valid());
+    }
+
+    fn memory() -> PzCoreBusConfig {
+        PzCoreBusConfig::from_params(&PzCoreBusParams {
+            profile: crate::PzCoreBusProfile::MemoryL,
+            id_width: 4,
+            address_width: 32,
+            data_width: 128,
+            unit_data_width: 32,
+            max_data_width: 128,
+            use_byte_enable: true,
+            max_length: 32,
+            atomic_command_width: 8,
+            message_code_width: 1,
+            request_info_width: 0,
+            response_info_width: 0,
+            response_boundary: 0,
+        })
+    }
+
+    fn command(command: PzCoreBusCommand, id: u32) -> PzCoreBusItem {
+        PzCoreBusItem {
+            command,
+            id,
+            length: 1,
+            ..PzCoreBusItem::default()
+        }
+    }
+
+    fn response(id: u32) -> PzCoreBusResponseSample {
+        PzCoreBusResponseSample {
+            response_type: PzCoreBusResponseType::Response,
+            id,
+            error: false,
+            data: U512::MIN,
+            info: 0,
+            unit_enable: 0,
+            last: 1,
+        }
+    }
+
+    #[test]
+    fn a_response_before_its_data_ends_is_found() {
+        let config = memory();
+        let mut t = Tracker::default();
+        t.command(&config, &command(PzCoreBusCommand::WriteNp, 1));
+        assert!(!t.response(&config.params, &response(1)).data_received);
+    }
+
+    #[test]
+    fn a_response_after_its_data_ends_is_not() {
+        let config = memory();
+        let mut t = Tracker::default();
+        t.command(&config, &command(PzCoreBusCommand::WriteNp, 1));
+        t.data(true);
+        assert!(t.response(&config.params, &response(1)).data_received);
+    }
+
+    #[test]
+    fn a_response_waits_for_its_own_burst_not_the_first() {
+        let config = memory();
+        let mut t = Tracker::default();
+        // Data before its command, then a posted write's and a WRITE_NP's.
+        t.data(true);
+        t.command(&config, &command(PzCoreBusCommand::Write, 0));
+        t.command(&config, &command(PzCoreBusCommand::WriteNp, 1));
+        assert!(!t.response(&config.params, &response(1)).data_received);
+        t.data(true);
+        t.command(&config, &command(PzCoreBusCommand::WriteNp, 2));
+        t.data(true);
+        assert!(t.response(&config.params, &response(2)).data_received);
     }
 
     #[test]

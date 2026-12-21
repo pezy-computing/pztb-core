@@ -448,7 +448,10 @@ subscriber's at its build).
   atomic's is one beat, its length at most a beat's units, see
   [Decisions](#decisions-for-the-vip)); a response has a non-posted
   command of its type and ID before it, and that command's beats
-  (`sresp_last`'s bit 0 at its last beat alone). On MEMORY_H, a response
+  (`sresp_last`'s bit 0 at its last beat alone); on a memory bus, the
+  response to a command with data comes after the last beat of its data
+  (its burst's: the n-th), a beat of both accepted at the same edge
+  taking the data first. On MEMORY_H, a response
   ends with `0b11`, a piece ends (`0b10`) within it only at the response
   boundary, and `sresp_uniten` is the command's units
   (`PzCoreBusItem::response_unit_enables`; a response without data's is

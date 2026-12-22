@@ -36,12 +36,13 @@ pub struct PzCoreBusMasterConstraints;
     data_accept_delay
 )]
 impl PzCoreBusMasterConstraints {
-    /// The command, the address and the length first, then the burst
-    /// length: the arrays are solved with them as constants.
+    /// The command and the address together first, then the length, then
+    /// the burst length: the arrays are solved with them as constants.
     fn solve_order() {
-        solve_before([command, address, length], [burst_length]);
-        solve_before(
-            [command, burst_length],
+        solve_order(
+            [command, address],
+            [length],
+            [burst_length],
             [request_data, byte_enable, data_delay, response_accept_delay],
         );
     }

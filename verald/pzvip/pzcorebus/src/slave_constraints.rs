@@ -42,7 +42,7 @@ impl PzCoreBusSlaveConstraints {
     /// The response's type first: the arrays are solved with it as a
     /// constant, the request's fields being constants already.
     fn solve_order() {
-        solve_before(
+        solve_order(
             [response_type],
             [error, response_data, response_info, response_delay],
         );
